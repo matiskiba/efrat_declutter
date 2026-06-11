@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#241c22">
+<title>Efrat's Tidy Home ✨</title>
+<!--
+  Efrat's Tidy Home — a cozy decluttering game.
+  Everything lives in this one file; just open it in a browser.
+  To customize: the dedication text is in showTitle(), and rooms/items
+  are plain data in LEVELS / CATS near the top of the script.
+-->
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:radial-gradient(120% 120% at 50% 0%,#46333b,#241c22 70%);
+  font-family:'Arial Rounded MT Bold','Trebuchet MS','Comic Sans MS',sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage{position:absolute;left:50%;top:50%;width:1000px;height:640px;transform:translate(-50%,-50%);
+  border-radius:20px;overflow:hidden;touch-action:none;
+  box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 6px rgba(255,255,255,.06)}
+
+/* ---------- room ---------- */
+#room{position:absolute;inset:0}
+#wall{position:absolute;inset:0 0 252px 0;background:linear-gradient(var(--wall),var(--trim))}
+#floor{position:absolute;left:0;right:0;bottom:0;height:252px;border-top:10px solid var(--trim);
+  box-shadow:inset 0 16px 20px -12px rgba(0,0,0,.28)}
+#floor.wood{background:repeating-linear-gradient(90deg,rgba(0,0,0,.055) 0 2px,transparent 2px 84px),
+  linear-gradient(var(--floor),var(--floorDark))}
+#floor.carpet{background:radial-gradient(rgba(255,255,255,.15) 1.6px,transparent 2.3px),
+  linear-gradient(var(--floor),var(--floorDark));background-size:15px 15px,100% 100%}
+#floor.tile{background:repeating-conic-gradient(var(--floor) 0 25%,var(--floorDark) 0 50%);
+  background-size:96px 96px}
+#splash{position:absolute;left:0;right:0;top:268px;height:120px;display:none;
+  background:repeating-linear-gradient(90deg,transparent 0 38px,rgba(255,255,255,.55) 38px 40px),
+  repeating-linear-gradient(0deg,transparent 0 38px,rgba(255,255,255,.55) 38px 40px),
+  linear-gradient(var(--splashA,#e0eae3),var(--splashB,#d2e0d6));box-shadow:inset 0 8px 12px -8px rgba(0,0,0,.14)}
+#wall.dots{background-image:radial-gradient(rgba(255,255,255,.42) 3px,transparent 3.7px),
+  linear-gradient(var(--wall),var(--trim));background-size:52px 52px,100% 100%}
+#rug{position:absolute;transform:translate(-50%,-50%);
+  border-radius:50%;background:var(--rug);opacity:.92;
+  box-shadow:inset 0 0 0 10px rgba(255,255,255,.28),inset 0 0 0 22px rgba(255,255,255,.12),0 6px 14px rgba(0,0,0,.12)}
+#window{position:absolute;left:412px;top:36px;width:176px;height:154px;border:9px solid #f7f1e6;border-radius:12px;
+  box-shadow:0 0 46px rgba(255,238,190,.5),0 8px 16px rgba(0,0,0,.12)}
+#window .sky{position:absolute;inset:0;border-radius:4px;overflow:hidden;
+  background:linear-gradient(var(--sky),#fdf6e3)}
+#window .sun{position:absolute;top:6px;right:10px;font-size:26px}
+#window .cloud{position:absolute;font-size:20px;opacity:.95;animation:drift linear infinite}
+#window .c1{top:26px;animation-duration:26s}
+#window .c2{top:70px;font-size:15px;animation-duration:38s;animation-delay:-14s}
+@keyframes drift{from{transform:translateX(-46px)}to{transform:translateX(196px)}}
+#window .bars i{position:absolute;background:#f7f1e6}
+#window .bars i:first-child{left:50%;top:0;bottom:0;width:8px;margin-left:-4px}
+#window .bars i:last-child{top:50%;left:0;right:0;height:8px;margin-top:-4px}
+#window .sill{position:absolute;left:-16px;right:-16px;bottom:-22px;height:13px;background:#f7f1e6;border-radius:7px;
+  box-shadow:0 4px 8px rgba(0,0,0,.15)}
+#window .curtain{position:absolute;top:-12px;bottom:-8px;width:27px;background:var(--accent);opacity:.85;border-radius:8px}
+#window .curtain.L{left:-30px}
+#window .curtain.R{right:-30px}
+#window.short .curtain{top:-10px;bottom:auto;height:54px}
+#window.nosun .sun{display:none}
+#window .herb{display:none;position:absolute;right:8px;bottom:-16px;font-size:22px;z-index:2}
+#window.short .herb{display:block}
+.mote{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff;opacity:0;
+  animation:mote 16s linear infinite;pointer-events:none}
+@keyframes mote{0%{opacity:0;transform:translate(0,0)}12%{opacity:.32}88%{opacity:.22}100%{opacity:0;transform:translate(-60px,90px)}}
+#grime{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;transition:opacity .7s;opacity:.13;
+  background:radial-gradient(ellipse at 50% 85%,rgba(125,100,68,.7),rgba(105,85,60,.45))}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+
+/* ---------- zones (furniture) ---------- */
+#zones{position:absolute;inset:0;pointer-events:none}
+.zone{position:absolute;transform-origin:bottom center}
+.zone svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.zone .glow{position:absolute;inset:-13px;border-radius:20px;border:3px dashed var(--accent);
+  opacity:0;transition:opacity .2s,background .2s;pointer-events:none}
+.zone.dz-active .glow{opacity:.5;animation:pulse 1.3s ease-in-out infinite}
+.zone.dz-hover{transform:translateY(-7px) scale(1.03)}
+.zone.dz-hover .glow{opacity:1;border-style:solid;background:rgba(255,255,255,.16);animation:none}
+.zone.dz-hint .glow{opacity:.85;border-color:#ffc94d;border-style:solid;animation:pulse .8s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.035)}}
+.zone .zlabel{position:absolute;left:50%;bottom:-27px;transform:translateX(-50%);white-space:nowrap;
+  background:rgba(255,253,247,.85);color:#6b4a2f;font-size:13px;padding:3px 11px;border-radius:99px;
+  box-shadow:0 3px 8px rgba(80,50,20,.15)}
+.zone.shake{animation:shake .42s}
+@keyframes shake{20%{transform:translateX(-6px) rotate(-1.6deg)}45%{transform:translateX(5px) rotate(1.3deg)}
+  70%{transform:translateX(-3px)}100%{transform:none}}
+.zone.boop{animation:boop .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes boop{30%{transform:scaleY(.9) scaleX(1.05)}65%{transform:scaleY(1.06) scaleX(.98)}}
+.stored{position:absolute;transform:translate(-50%,-50%);line-height:1;
+  animation:popin .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes popin{from{transform:translate(-50%,-50%) scale(0) rotate(-25deg)}}
+.lid{transform-box:fill-box;transform-origin:15% 90%;transition:transform .25s}
+.zone.dz-hover .lid,.zone.lidpop .lid{transform:rotate(-24deg) translate(-2px,-7px)}
+
+/* ---------- items ---------- */
+#items{position:absolute;inset:0}
+.item{position:absolute;transform:translate(-50%,-50%);cursor:grab;touch-action:none}
+.item i{display:block;font-style:normal;font-size:46px;line-height:1;transform:rotate(var(--r));
+  transition:transform .18s,filter .18s;filter:drop-shadow(0 5px 4px rgba(60,30,10,.28))}
+.item:hover i{transform:rotate(var(--r)) scale(1.12)}
+.item.drag{cursor:grabbing;z-index:9999!important}
+.item.drag i{transform:rotate(0deg) scale(1.24);filter:drop-shadow(0 18px 12px rgba(60,30,10,.32))}
+.item.flying{pointer-events:none;transition:left .38s cubic-bezier(.55,.06,.35,1),top .38s cubic-bezier(.55,.06,.35,1)}
+.item.flying i{transform:rotate(var(--r)) scale(.55);transition:transform .38s}
+.item.flying.toTrash i{transform:rotate(220deg) scale(.1)}
+.item.returning{transition:left .55s cubic-bezier(.34,1.56,.64,1),top .55s cubic-bezier(.34,1.56,.64,1)}
+.item.falling{transition:top .55s cubic-bezier(.25,.9,.35,1.3),left .55s ease-out}
+#pet{position:absolute;transform:translate(-50%,-50%);cursor:pointer;width:84px;height:58px}
+#pet svg{display:block;width:100%;height:100%;overflow:visible;
+  animation:breathe 3.2s ease-in-out infinite;transform-origin:50% 100%}
+#pet.happy svg{animation:petjump .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes breathe{50%{transform:scaleY(.95) scaleX(1.03)}}
+@keyframes petjump{35%{transform:translateY(-20px) rotate(-5deg)}}
+
+/* ---------- fx ---------- */
+#fx{position:absolute;inset:0;pointer-events:none}
+.praise{position:absolute;transform:translate(-50%,-50%);font-size:21px;font-weight:bold;color:var(--accent);
+  text-shadow:0 2px 0 #fff,0 0 14px #fff;white-space:nowrap;animation:rise 1.15s ease-out forwards}
+.praise.bad{color:#a98a6b;font-size:16px}
+@keyframes rise{20%{opacity:1}100%{transform:translate(-50%,-130%) ;opacity:0}}
+.spark{position:absolute;font-size:15px;animation:sparkfly .75s ease-out forwards}
+@keyframes sparkfly{from{transform:translate(0,0) scale(.6);opacity:1}
+  to{transform:translate(var(--dx),var(--dy)) scale(1.25) rotate(120deg);opacity:0}}
+.conf{position:absolute;top:-22px;left:var(--x);width:10px;height:14px;border-radius:3px;background:var(--c);
+  animation:confFall var(--d) cubic-bezier(.2,.4,.6,1) forwards}
+@keyframes confFall{to{transform:translate(var(--dx),700px) rotate(var(--rot));opacity:.85}}
+.toast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:42px;color:#fff;
+  text-shadow:0 4px 18px rgba(0,0,0,.45);background:rgba(60,40,46,.55);padding:16px 38px;border-radius:24px;
+  backdrop-filter:blur(4px);animation:toast 1.7s ease forwards;white-space:nowrap}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-50%) scale(.8)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%)}}
+
+/* ---------- hud ---------- */
+#hud{position:absolute;top:12px;left:14px;right:14px;display:flex;gap:10px;align-items:center;pointer-events:none;z-index:30}
+#hud .pill{pointer-events:auto;background:rgba(255,253,247,.85);backdrop-filter:blur(6px);border-radius:999px;
+  padding:8px 15px;font-size:15px;color:#6b4a2f;box-shadow:0 4px 14px rgba(80,50,20,.18);border:none;
+  font-family:inherit;white-space:nowrap}
+#hud button.pill{cursor:pointer;font-size:17px;padding:7px 12px;transition:transform .15s}
+#hud button.pill:hover{transform:translateY(-2px)}
+#hud .spacer{flex:1}
+.bar{display:flex;align-items:center;gap:9px}
+#pwrap{width:190px;height:12px;background:rgba(120,90,60,.18);border-radius:99px;position:relative}
+#pfill{height:100%;width:0%;min-width:0;background:linear-gradient(90deg,#ffd36e,#ff9d6e);border-radius:99px;
+  transition:width .45s cubic-bezier(.34,1.56,.64,1);position:relative}
+#pfill::after{content:'🧹';position:absolute;right:-11px;top:-10px;font-size:19px}
+#pcount{font-size:13px;opacity:.85}
+
+/* ---------- overlay / menus ---------- */
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:10001;
+  background:rgba(40,26,32,.45);backdrop-filter:blur(3px)}
+#overlay.hidden{display:none}
+.floaty{position:absolute;font-size:34px;opacity:.5;animation:bob 5s ease-in-out infinite;pointer-events:none}
+@keyframes bob{50%{transform:translateY(-16px) rotate(6deg)}}
+.card{position:relative;background:linear-gradient(170deg,#fffdf6,#ffeede);border-radius:28px;padding:32px 46px 30px;
+  text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.45);max-width:680px;
+  animation:cardIn .55s cubic-bezier(.34,1.56,.64,1)}
+@keyframes cardIn{from{transform:scale(.7) translateY(30px);opacity:0}}
+.card h1{font-size:43px;color:#7a4a2a;margin-bottom:6px;letter-spacing:.5px}
+.card h2{font-size:34px;color:#7a4a2a;margin-bottom:4px}
+.card .sub{color:#a3795a;font-size:17px;margin-bottom:4px}
+.card .dedic{color:#c46a6a;font-size:15px;margin-bottom:14px}
+.card .howto{color:#8a6a50;font-size:15px;background:rgba(255,255,255,.6);border-radius:14px;
+  padding:9px 16px;margin:4px 0 18px;display:inline-block}
+.bigbtn{font-family:inherit;font-size:21px;color:#fff;border:none;cursor:pointer;border-radius:999px;
+  padding:14px 36px;background:linear-gradient(160deg,#ff9d6e,#e8705f);box-shadow:0 8px 22px rgba(220,110,80,.45);
+  transition:transform .15s,box-shadow .15s;margin:2px 6px}
+.bigbtn:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 12px 26px rgba(220,110,80,.55)}
+.bigbtn.alt{background:linear-gradient(160deg,#9db8e8,#7e93c9);box-shadow:0 8px 22px rgba(110,130,200,.4)}
+.rooms{display:grid;grid-template-columns:repeat(2,minmax(215px,1fr));gap:12px;margin-top:16px}
+.roombtn{font-family:inherit;border:none;cursor:pointer;background:rgba(255,255,255,.92);border-radius:20px;
+  padding:13px 10px 10px;font-size:17px;color:#6b4a2f;box-shadow:0 5px 14px rgba(80,50,20,.16);
+  transition:transform .15s,box-shadow .15s;display:flex;flex-direction:column;align-items:center;gap:3px}
+.roombtn:hover{transform:translateY(-3px);box-shadow:0 9px 20px rgba(80,50,20,.24)}
+.roombtn .ric{font-size:33px;line-height:1.15}
+.roombtn .st{font-size:13px;letter-spacing:2.5px;color:#f0a93c}
+.stars{font-size:44px;letter-spacing:6px;margin:6px 0 10px;min-height:54px}
+.stars span{display:inline-block;opacity:0;transform:scale(0)}
+.stars span.on{animation:starpop .45s cubic-bezier(.34,1.56,.64,1) forwards}
+.stars span.dim{opacity:.22;transform:none;filter:grayscale(1)}
+@keyframes starpop{to{opacity:1;transform:scale(1)}}
+.card .line{color:#8a6a50;font-size:17px;margin-bottom:20px}
+
+#rotateHint{display:none;position:fixed;left:0;right:0;bottom:8px;text-align:center;color:rgba(255,255,255,.55);
+  font-size:13px;z-index:99;font-family:'Trebuchet MS',sans-serif}
+@media (orientation:portrait) and (max-width:620px){#rotateHint{display:block}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="room">
+    <div id="wall"></div>
+    <div id="window">
+      <div class="sky"><span class="sun">☀️</span><span class="cloud c1">☁️</span><span class="cloud c2">☁️</span></div>
+      <div class="bars"><i></i><i></i></div>
+      <div class="curtain L"></div><div class="curtain R"></div>
+      <span class="herb">🪴</span>
+      <div class="sill"></div>
+    </div>
+    <div id="splash"></div>
+    <div id="floor" class="wood"></div>
+    <div id="rug"></div>
+    <div class="mote" style="left:30%;top:30%"></div>
+    <div class="mote" style="left:55%;top:18%;animation-delay:-6s"></div>
+    <div class="mote" style="left:72%;top:42%;animation-delay:-11s"></div>
+    <div id="grime"></div>
+    <div id="flash"></div>
+  </div>
+  <div id="zones"></div>
+  <div id="items"></div>
+  <div id="fx"></div>
+  <div id="hud">
+    <div class="pill" id="lvlname">✨</div>
+    <div class="pill bar"><div id="pwrap"><div id="pfill"></div></div><span id="pcount"></span></div>
+    <div class="spacer"></div>
+    <button class="pill" id="bMute" title="Sound on/off">🔊</button>
+    <button class="pill" id="bRestart" title="Restart room">↺</button>
+    <button class="pill" id="bHome" title="Menu">🏠</button>
+  </div>
+  <div id="overlay" class="hidden"></div>
+</div>
+<div id="rotateHint">📱 Tip: rotate your phone for a bigger room</div>
+
+<script>
+'use strict';
+/* =================== utils =================== */
+const $=s=>document.querySelector(s);
+const stage=$('#stage'),zonesEl=$('#zones'),itemsEl=$('#items'),fxEl=$('#fx'),overlay=$('#overlay'),grime=$('#grime');
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pickN(arr,n){const out=[];while(out.length<n)for(const e of shuffle(arr)){if(out.length>=n)break;out.push(e)}return out}
+
+let SCALE=1;
+function fit(){SCALE=Math.min(innerWidth/1000,innerHeight/640)*.985;
+  stage.style.transform=`translate(-50%,-50%) scale(${SCALE})`}
+addEventListener('resize',fit);fit();
+function pt(e){const r=stage.getBoundingClientRect();return{x:(e.clientX-r.left)/SCALE,y:(e.clientY-r.top)/SCALE}}
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* =================== save =================== */
+let save={stars:{},muted:false};
+try{const s=JSON.parse(localStorage.getItem('tidyhome'));if(s)save=Object.assign(save,s)}catch(e){}
+function persist(){try{localStorage.setItem('tidyhome',JSON.stringify(save))}catch(e){}}
+
+/* =================== sound (all synthesized, no files) =================== */
+let AC=null;
+function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+  if(AC.state==='suspended')AC.resume();return AC}
+document.addEventListener('pointerdown',()=>{try{ac()}catch(e){}},{once:true});
+function tone(f,d,type,g,t,bend){if(save.muted)return;try{
+  const a=ac(),o=a.createOscillator(),v=a.createGain(),t0=a.currentTime+(t||0);
+  o.type=type||'sine';o.frequency.setValueAtTime(f,t0);
+  if(bend)o.frequency.exponentialRampToValueAtTime(Math.max(40,f+bend),t0+d);
+  v.gain.setValueAtTime(0,t0);v.gain.linearRampToValueAtTime(g||.12,t0+.012);
+  v.gain.exponentialRampToValueAtTime(.0001,t0+d);
+  o.connect(v);v.connect(a.destination);o.start(t0);o.stop(t0+d+.06)}catch(e){}}
+const S={
+  pickup:()=>tone(380,.07,'triangle',.07,0,70),
+  correct:()=>{tone(660,.1,'triangle',.13);tone(990,.16,'triangle',.1,.07);tone(1320,.2,'sine',.06,.13)},
+  wrong:()=>{tone(200,.18,'sine',.11,0,-40);tone(162,.22,'sine',.08,.1,-30)},
+  thud:()=>tone(120,.1,'sine',.13,0,-55),
+  click:()=>tone(900,.05,'triangle',.06),
+  star:i=>tone(880+i*240,.25,'triangle',.13),
+  complete:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.24,'triangle',.12,i*.11));tone(2093,.6,'sine',.045,.46)},
+  woof:()=>{tone(460,.08,'square',.045,0,-220);tone(300,.1,'square',.05,.1,-140)}
+};
+
+/* =================== game data =================== */
+const CATS={
+  books:   ['📕','📗','📘','📙','📔','📒','📓'],
+  toys:    ['🧸','🚗','⚽','🦖','🎲','🪀','🤖','🪁','🏀'],
+  clothes: ['👕','👗','🧦','🧢','🧥','👖','🧣','👟','🩳','🧤'],
+  trash:   ['🍌','🥤','📰','🧃','🥡','🧾','🪫'],
+  dishes:  ['☕','🥣','🫖','🍽️','🍴','🥄','🍵'],
+  food:    ['🍎','🥕','🧀','🥛','🍇','🍓','🥦','🍅','🥒','🍋'],
+  supplies:['🧴','🧽','🪣','🧹','🪠'],
+  bathtoys:['🦆','🐙','🚤','🛟'],
+  toiletries:['🪥','🧼','🪒','💊','🩹','🧻'],
+};
+const PRAISE=['Lovely! ✨','So tidy!','Perfect spot!','Sparkling!','Ahh, order!','Beautiful!','Spot on!','Joy! ✨','Neat & sweet!','Marie Kondo approves!'];
+const NOPE=['Hmm, not here 🙂','Try another spot!','Almost!','Not quite…'];
+
+/* ---- furniture drawings ---- */
+function svgWardrobe(){return '<svg viewBox="0 0 180 240">'
+ +'<rect x="12" y="226" width="28" height="13" rx="4" fill="#8a5a36"/>'
+ +'<rect x="140" y="226" width="28" height="13" rx="4" fill="#8a5a36"/>'
+ +'<rect x="2" y="10" width="176" height="220" rx="14" fill="#c08a5a" stroke="#8a5a36" stroke-width="4"/>'
+ +'<rect x="18" y="28" width="144" height="186" rx="9" fill="#7c4f2e"/>'
+ +'<rect x="22" y="52" width="136" height="6" rx="3" fill="#e9d3b3"/>'
+ +'<rect x="2" y="2" width="176" height="16" rx="8" fill="#a9744a"/></svg>'}
+function svgBookshelf(){return '<svg viewBox="0 0 170 240">'
+ +'<rect x="10" y="230" width="24" height="9" rx="3" fill="#8a5a36"/>'
+ +'<rect x="136" y="230" width="24" height="9" rx="3" fill="#8a5a36"/>'
+ +'<rect x="2" y="2" width="166" height="232" rx="12" fill="#c08a5a" stroke="#8a5a36" stroke-width="4"/>'
+ +'<rect x="16" y="18" width="138" height="208" rx="8" fill="#7c4f2e"/>'
+ +'<rect x="16" y="80" width="138" height="9" fill="#a9744a"/>'
+ +'<rect x="16" y="150" width="138" height="9" fill="#a9744a"/></svg>'}
+function svgToybox(){return '<svg viewBox="0 0 180 140">'
+ +'<rect x="20" y="4" width="138" height="44" rx="10" fill="#a9744a" stroke="#8a5a36" stroke-width="4" transform="rotate(-13 20 48)"/>'
+ +'<rect x="2" y="42" width="176" height="92" rx="13" fill="#c08a5a" stroke="#8a5a36" stroke-width="4"/>'
+ +'<rect x="14" y="52" width="152" height="22" rx="9" fill="#7c4f2e"/>'
+ +'<rect x="2" y="88" width="176" height="11" fill="#a9744a"/>'
+ +'<circle cx="90" cy="116" r="7" fill="#e9d3b3"/></svg>'}
+function svgTrash(){return '<svg viewBox="0 0 120 150">'
+ +'<g class="lid"><rect x="14" y="16" width="92" height="14" rx="7" fill="#7e8c96" stroke="#5d6b76" stroke-width="3"/>'
+ +'<rect x="48" y="6" width="24" height="11" rx="5" fill="#7e8c96" stroke="#5d6b76" stroke-width="3"/></g>'
+ +'<path d="M22 36 L98 36 L88 142 Q60 151 32 142 Z" fill="#9aa7b1" stroke="#5d6b76" stroke-width="3.5"/>'
+ +'<line x1="45" y1="50" x2="42" y2="132" stroke="#7e8c96" stroke-width="4.5" stroke-linecap="round"/>'
+ +'<line x1="60" y1="50" x2="60" y2="135" stroke="#7e8c96" stroke-width="4.5" stroke-linecap="round"/>'
+ +'<line x1="75" y1="50" x2="78" y2="132" stroke="#7e8c96" stroke-width="4.5" stroke-linecap="round"/></svg>'}
+function svgCupboard(){return '<svg viewBox="0 0 180 220">'
+ +'<rect x="12" y="208" width="26" height="11" rx="4" fill="#b9ad93"/>'
+ +'<rect x="142" y="208" width="26" height="11" rx="4" fill="#b9ad93"/>'
+ +'<rect x="2" y="2" width="176" height="208" rx="12" fill="#f3ecdb" stroke="#b9ad93" stroke-width="4"/>'
+ +'<rect x="16" y="16" width="148" height="116" rx="8" fill="#8d9e8f"/>'
+ +'<rect x="16" y="68" width="148" height="9" fill="#d8cfb8"/>'
+ +'<rect x="16" y="142" width="71" height="56" rx="8" fill="#e9e0cb" stroke="#b9ad93" stroke-width="3"/>'
+ +'<rect x="93" y="142" width="71" height="56" rx="8" fill="#e9e0cb" stroke="#b9ad93" stroke-width="3"/>'
+ +'<circle cx="78" cy="170" r="4.5" fill="#b9ad93"/><circle cx="102" cy="170" r="4.5" fill="#b9ad93"/></svg>'}
+function svgFridge(){return '<svg viewBox="0 0 200 250">'
+ +'<rect x="14" y="240" width="22" height="9" rx="3" fill="#9fb4bd"/>'
+ +'<rect x="124" y="240" width="22" height="9" rx="3" fill="#9fb4bd"/>'
+ +'<rect x="4" y="4" width="156" height="238" rx="16" fill="#eef4f6" stroke="#9fb4bd" stroke-width="4"/>'
+ +'<rect x="20" y="20" width="124" height="206" rx="10" fill="#dbecf1"/>'
+ +'<rect x="20" y="88" width="124" height="7" fill="#b9d4dc"/>'
+ +'<rect x="20" y="156" width="124" height="7" fill="#b9d4dc"/>'
+ +'<path d="M166 14 L194 28 L194 230 L166 244 Z" fill="#e2edf1" stroke="#9fb4bd" stroke-width="3.5"/>'
+ +'<rect x="170" y="100" width="8" height="56" rx="4" fill="#9fb4bd"/></svg>'}
+function svgSupplies(){return '<svg viewBox="0 0 160 210">'
+ +'<rect x="10" y="198" width="24" height="10" rx="4" fill="#7fa28d"/>'
+ +'<rect x="126" y="198" width="24" height="10" rx="4" fill="#7fa28d"/>'
+ +'<rect x="2" y="2" width="156" height="198" rx="12" fill="#b7cfc0" stroke="#7fa28d" stroke-width="4"/>'
+ +'<rect x="14" y="16" width="132" height="180" rx="8" fill="#6f9180"/>'
+ +'<rect x="14" y="100" width="132" height="8" fill="#9cb8a8"/></svg>'}
+function svgSink(){return '<svg viewBox="0 0 170 190">'
+ +'<rect x="118" y="16" width="9" height="40" rx="4" fill="#9aa7b1"/>'
+ +'<rect x="90" y="16" width="37" height="9" rx="4" fill="#9aa7b1"/>'
+ +'<rect x="2" y="52" width="166" height="20" rx="8" fill="#f3ecdb" stroke="#b9ad93" stroke-width="3.5"/>'
+ +'<rect x="84" y="57" width="64" height="10" rx="5" fill="#b9c9cd"/>'
+ +'<rect x="10" y="72" width="150" height="112" rx="10" fill="#e9e0cb" stroke="#b9ad93" stroke-width="3.5"/>'
+ +'<rect x="24" y="86" width="122" height="86" rx="7" fill="#8d9e8f"/>'
+ +'<rect x="24" y="128" width="122" height="7" fill="#c9bfa6"/></svg>'}
+/* ---- decor (non-interactive) ---- */
+function svgSofa(){return '<svg viewBox="0 0 270 150">'
+ +'<rect x="30" y="130" width="18" height="13" rx="3" fill="#8a5a36"/>'
+ +'<rect x="222" y="130" width="18" height="13" rx="3" fill="#8a5a36"/>'
+ +'<rect x="12" y="8" width="246" height="86" rx="24" fill="#d98a6e" stroke="#a55c44" stroke-width="4"/>'
+ +'<rect x="42" y="76" width="93" height="46" rx="13" fill="#e8a285" stroke="#a55c44" stroke-width="3.5"/>'
+ +'<rect x="135" y="76" width="93" height="46" rx="13" fill="#e8a285" stroke="#a55c44" stroke-width="3.5"/>'
+ +'<rect x="2" y="50" width="42" height="82" rx="18" fill="#d98a6e" stroke="#a55c44" stroke-width="4"/>'
+ +'<rect x="226" y="50" width="42" height="82" rx="18" fill="#d98a6e" stroke="#a55c44" stroke-width="4"/>'
+ +'<rect x="52" y="46" width="42" height="36" rx="11" fill="#f6e7c9" stroke="#cba96e" stroke-width="3" transform="rotate(-10 73 64)"/></svg>'}
+function svgPlant(){return '<svg viewBox="0 0 80 120">'
+ +'<ellipse cx="40" cy="46" rx="9" ry="26" fill="#5d9a6c" transform="rotate(-38 40 62)"/>'
+ +'<ellipse cx="40" cy="46" rx="9" ry="26" fill="#6fae7d" transform="rotate(-16 40 64)"/>'
+ +'<ellipse cx="40" cy="42" rx="9" ry="28" fill="#5d9a6c"/>'
+ +'<ellipse cx="40" cy="46" rx="9" ry="26" fill="#6fae7d" transform="rotate(16 40 64)"/>'
+ +'<ellipse cx="40" cy="46" rx="9" ry="26" fill="#5d9a6c" transform="rotate(38 40 62)"/>'
+ +'<path d="M22 78 L58 78 L53 114 L27 114 Z" fill="#cf7f5f" stroke="#a55244" stroke-width="3"/>'
+ +'<rect x="17" y="72" width="46" height="11" rx="5" fill="#e09276" stroke="#a55244" stroke-width="3"/></svg>'}
+function svgBed(){return '<svg viewBox="0 0 210 170">'
+ +'<rect x="10" y="150" width="18" height="16" rx="4" fill="#8a5a36"/>'
+ +'<rect x="184" y="142" width="16" height="24" rx="4" fill="#8a5a36"/>'
+ +'<rect x="2" y="6" width="38" height="148" rx="13" fill="#b07c4f" stroke="#8a5a36" stroke-width="4"/>'
+ +'<rect x="30" y="124" width="174" height="22" rx="9" fill="#b07c4f" stroke="#8a5a36" stroke-width="3.5"/>'
+ +'<rect x="32" y="82" width="172" height="48" rx="13" fill="#f7f2e8" stroke="#c4b596" stroke-width="3.5"/>'
+ +'<rect x="88" y="76" width="116" height="58" rx="13" fill="#a99ad6" stroke="#7c6cae" stroke-width="3.5"/>'
+ +'<rect x="88" y="76" width="116" height="18" rx="9" fill="#bcaee2"/>'
+ +'<rect x="42" y="58" width="50" height="30" rx="13" fill="#ffffff" stroke="#c4b596" stroke-width="3" transform="rotate(-8 67 73)"/></svg>'}
+function svgStove(){return '<svg viewBox="0 0 150 190">'
+ +'<rect x="42" y="18" width="50" height="22" rx="6" fill="#cf6f5f" stroke="#a55244" stroke-width="3"/>'
+ +'<ellipse cx="67" cy="18" rx="26" ry="7" fill="#e08a76" stroke="#a55244" stroke-width="3"/>'
+ +'<circle cx="67" cy="11" r="4" fill="#a55244"/>'
+ +'<rect x="4" y="40" width="142" height="146" rx="12" fill="#f0f2f4" stroke="#9aa7b1" stroke-width="4"/>'
+ +'<rect x="10" y="44" width="130" height="14" rx="7" fill="#5d6b76"/>'
+ +'<circle cx="30" cy="72" r="5" fill="#5d6b76"/><circle cx="54" cy="72" r="5" fill="#5d6b76"/>'
+ +'<circle cx="78" cy="72" r="5" fill="#5d6b76"/><circle cx="102" cy="72" r="5" fill="#5d6b76"/>'
+ +'<rect x="22" y="88" width="106" height="8" rx="4" fill="#9aa7b1"/>'
+ +'<rect x="20" y="102" width="110" height="68" rx="9" fill="#d7dee2" stroke="#9aa7b1" stroke-width="3.5"/>'
+ +'<rect x="32" y="114" width="86" height="44" rx="6" fill="#aebfc7"/></svg>'}
+function svgClock(){return '<svg viewBox="0 0 70 70">'
+ +'<circle cx="35" cy="35" r="31" fill="#fffaf0" stroke="#a9744a" stroke-width="5"/>'
+ +'<line x1="35" y1="35" x2="35" y2="17" stroke="#6b4a2f" stroke-width="4" stroke-linecap="round"/>'
+ +'<line x1="35" y1="35" x2="47" y2="41" stroke="#6b4a2f" stroke-width="4" stroke-linecap="round"/>'
+ +'<circle cx="35" cy="35" r="3.5" fill="#6b4a2f"/></svg>'}
+function svgFrame(kind){let inner;
+ if(kind==='heart')inner='<path d="M45 58 C18 38 27 14 45 28 C63 14 72 38 45 58 Z" fill="#e8848e" stroke="#c95f6e" stroke-width="3"/>';
+ else inner='<path d="M8 62 Q28 36 48 62 Z" fill="#8fbf8f"/><path d="M34 62 Q56 30 82 62 Z" fill="#6fae7d"/><circle cx="64" cy="24" r="8" fill="#ffd36e"/>';
+ return '<svg viewBox="0 0 90 80">'
+ +'<rect x="3" y="3" width="84" height="74" rx="9" fill="#fdf8ee" stroke="#a9744a" stroke-width="6"/>'
+ +inner+'</svg>'}
+/* ---- bathroom ---- */
+function svgTub(){return '<svg viewBox="0 0 240 150">'
+ +'<rect x="34" y="118" width="26" height="16" rx="6" fill="#9fb4bd"/>'
+ +'<rect x="180" y="118" width="26" height="16" rx="6" fill="#9fb4bd"/>'
+ +'<rect x="14" y="6" width="10" height="36" rx="4" fill="#9fb4bd"/>'
+ +'<rect x="14" y="6" width="32" height="9" rx="4" fill="#9fb4bd"/>'
+ +'<rect x="6" y="36" width="228" height="86" rx="26" fill="#f6fbfc" stroke="#9fb4bd" stroke-width="4"/>'
+ +'<rect x="18" y="48" width="204" height="26" rx="13" fill="#bfe2ec"/>'
+ +'<circle cx="62" cy="47" r="5" fill="#fff" opacity=".85"/><circle cx="76" cy="42" r="3.5" fill="#fff" opacity=".7"/>'
+ +'<circle cx="168" cy="45" r="4" fill="#fff" opacity=".8"/></svg>'}
+function svgLaundry(){return '<svg viewBox="0 0 140 150">'
+ +'<path d="M14 38 L126 38 L116 144 L24 144 Z" fill="#d9b380" stroke="#a9744a" stroke-width="3.5"/>'
+ +'<path d="M20 66 L120 66" stroke="#c39a63" stroke-width="4"/>'
+ +'<path d="M22 92 L118 92" stroke="#c39a63" stroke-width="4"/>'
+ +'<path d="M24 118 L116 118" stroke="#c39a63" stroke-width="4"/>'
+ +'<ellipse cx="70" cy="38" rx="57" ry="13" fill="#7c5630" stroke="#a9744a" stroke-width="3.5"/></svg>'}
+function svgVanity(){return '<svg viewBox="0 0 170 210">'
+ +'<rect x="12" y="198" width="24" height="11" rx="4" fill="#9fb4bd"/>'
+ +'<rect x="134" y="198" width="24" height="11" rx="4" fill="#9fb4bd"/>'
+ +'<rect x="2" y="2" width="166" height="198" rx="12" fill="#f4f8f9" stroke="#9fb4bd" stroke-width="4"/>'
+ +'<rect x="16" y="16" width="138" height="116" rx="8" fill="#7e98a4"/>'
+ +'<rect x="16" y="68" width="138" height="9" fill="#cfe0e6"/>'
+ +'<rect x="16" y="142" width="66" height="50" rx="8" fill="#e8f1f3" stroke="#9fb4bd" stroke-width="3"/>'
+ +'<rect x="88" y="142" width="66" height="50" rx="8" fill="#e8f1f3" stroke="#9fb4bd" stroke-width="3"/>'
+ +'<circle cx="74" cy="167" r="4.5" fill="#9fb4bd"/><circle cx="96" cy="167" r="4.5" fill="#9fb4bd"/></svg>'}
+function svgToilet(){return '<svg viewBox="0 0 110 140">'
+ +'<rect x="64" y="18" width="36" height="64" rx="8" fill="#f4f8f9" stroke="#9fb4bd" stroke-width="3.5"/>'
+ +'<rect x="72" y="8" width="16" height="8" rx="4" fill="#9fb4bd"/>'
+ +'<rect x="8" y="78" width="76" height="13" rx="6.5" fill="#f4f8f9" stroke="#9fb4bd" stroke-width="3"/>'
+ +'<path d="M14 91 Q18 122 48 127 L64 127 L64 91 Z" fill="#f4f8f9" stroke="#9fb4bd" stroke-width="3.5"/>'
+ +'<rect x="40" y="127" width="34" height="11" rx="4" fill="#e3edf0" stroke="#9fb4bd" stroke-width="3"/></svg>'}
+function svgMirror(){return '<svg viewBox="0 0 80 95">'
+ +'<ellipse cx="40" cy="47" rx="36" ry="44" fill="#f4f8f9" stroke="#9fb4bd" stroke-width="4"/>'
+ +'<ellipse cx="40" cy="47" rx="27" ry="35" fill="#cfe9f2"/>'
+ +'<path d="M28 32 L42 60" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".8"/>'
+ +'<path d="M38 28 L48 48" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity=".6"/></svg>'}
+function svgShower(){return '<svg viewBox="0 0 90 110">'
+ +'<rect x="74" y="0" width="9" height="30" rx="4" fill="#9fb4bd"/>'
+ +'<rect x="34" y="22" width="49" height="9" rx="4.5" fill="#9fb4bd"/>'
+ +'<path d="M24 31 L58 31 L64 50 L18 50 Z" fill="#bcd0d8" stroke="#9fb4bd" stroke-width="3"/>'
+ +'<circle cx="28" cy="64" r="3" fill="#9fc8da"/><circle cx="41" cy="72" r="3" fill="#9fc8da"/>'
+ +'<circle cx="54" cy="64" r="3" fill="#9fc8da"/><circle cx="34" cy="84" r="3" fill="#bcd9e6"/>'
+ +'<circle cx="48" cy="90" r="3" fill="#bcd9e6"/></svg>'}
+/* ---- the family dog ---- */
+function svgDog(){return '<svg viewBox="0 0 84 58">'
+ +'<path d="M64 36 Q80 30 76 14" stroke="#ecd9b4" stroke-width="8" fill="none" stroke-linecap="round"/>'
+ +'<ellipse cx="48" cy="41" rx="25" ry="13" fill="#f5ead2" stroke="#c9a36b" stroke-width="2.5"/>'
+ +'<path d="M28 34 Q48 25 70 38 Q48 32 28 34 Z" fill="#dda05f"/>'
+ +'<rect x="48" y="47" width="15" height="8" rx="4" fill="#f0e3c6" stroke="#c9a36b" stroke-width="2"/>'
+ +'<rect x="13" y="46" width="18" height="9" rx="4.5" fill="#f7efdc" stroke="#c9a36b" stroke-width="2"/>'
+ +'<circle cx="21" cy="25" r="14" fill="#f7efdc" stroke="#c9a36b" stroke-width="2.5"/>'
+ +'<path d="M9 14 Q1 26 9 35 Q15 29 13 17 Z" fill="#cf8f4e" stroke="#b3753a" stroke-width="2"/>'
+ +'<path d="M32 13 Q41 23 34 33 Q27 26 28 15 Z" fill="#cf8f4e" stroke="#b3753a" stroke-width="2"/>'
+ +'<circle cx="16" cy="23" r="2.3" fill="#46321f"/><circle cx="26" cy="23" r="2.3" fill="#46321f"/>'
+ +'<ellipse cx="21" cy="30" rx="3.4" ry="2.8" fill="#5d4634"/>'
+ +'<path d="M21 33 Q24 35.5 27 33" stroke="#5d4634" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>'}
+const DECOS={sofa:svgSofa,plant:svgPlant,bed:svgBed,stove:svgStove,clock:svgClock,
+  frame:()=>svgFrame('art'),heart:()=>svgFrame('heart'),
+  toilet:svgToilet,mirror:svgMirror,shower:svgShower};
+
+const ZTYPES={
+  bookshelf:{cat:'books',  label:'Bookshelf',w:170,h:240,xs:[38,85,132],     ys:[209,139,69], size:28,svg:svgBookshelf},
+  wardrobe: {cat:'clothes',label:'Closet',   w:180,h:240,xs:[36,72,108,144], ys:[88,196],     size:28,svg:svgWardrobe},
+  toybox:   {cat:'toys',   label:'Toy box',  w:180,h:140,xs:[38,76,114,152], ys:[46,70],      size:30,svg:svgToybox},
+  trash:    {cat:'trash',  label:'Trash',    w:120,h:150,xs:[],              ys:[],           size:0, svg:svgTrash},
+  cupboard: {cat:'dishes', label:'Cupboard', w:180,h:220,xs:[41,90,139],     ys:[118,58],     size:26,svg:svgCupboard},
+  fridge:   {cat:'food',   label:'Fridge',   w:200,h:250,xs:[41,82,123],     ys:[212,142,74], size:24,svg:svgFridge},
+  supplies: {cat:'supplies',label:'Cleaning',w:160,h:210,xs:[36,80,124],     ys:[182,92],     size:26,svg:svgSupplies},
+  sink:     {cat:'supplies',label:'Under the sink',w:170,h:190,xs:[44,85,126],ys:[158,114],   size:24,svg:svgSink},
+  tub:      {cat:'bathtoys',label:'Bathtub', w:240,h:150,xs:[55,100,145,190],ys:[54],         size:30,svg:svgTub},
+  laundry:  {cat:'clothes', label:'Laundry', w:140,h:150,xs:[40,70,100],     ys:[28,50],      size:26,svg:svgLaundry},
+  vanity:   {cat:'toiletries',label:'Cabinet',w:170,h:210,xs:[39,85,131],    ys:[118,58],     size:26,svg:svgVanity},
+};
+const LEVELS=[
+ {icon:'🛋️',name:'The Living Room',line:'The living room can finally breathe!',
+  floor:'wood',dots:false,splash:false,
+  win:{x:330,y:36,w:170,h:150,sun:true},
+  rug:{x:500,y:560,w:560,h:120},
+  pet:{x:922,y:552},
+  wallDeco:[{svg:'clock',x:90,y:86,w:70,h:70},{svg:'frame',x:695,y:92,w:90,h:80}],
+  pieces:[{z:'bookshelf',n:7,x:40},{d:'sofa',x:240,w:270,h:150},{d:'plant',x:535,w:80,h:120},
+          {z:'toybox',n:8,x:640},{z:'trash',n:5,x:855}],
+  pal:{wall:'#f7ead9',trim:'#eadcc6',floor:'#dcaa72',floorDark:'#c9945c',rug:'#e2a18e',accent:'#e07856',sky:'#bfe6f7'}},
+ {icon:'🛏️',name:'The Bedroom',line:'Sweet dreams in a tidy bedroom!',
+  floor:'carpet',dots:true,splash:false,
+  win:{x:490,y:36,w:160,h:134,sun:false},
+  rug:{x:340,y:566,w:230,h:78},
+  pet:{x:112,y:356},
+  wallDeco:[{svg:'heart',x:85,y:118,w:90,h:80}],
+  pieces:[{d:'bed',x:25,w:210,h:170},{z:'wardrobe',n:7,x:260},{z:'bookshelf',n:5,x:465},
+          {z:'toybox',n:5,x:660},{z:'trash',n:3,x:860}],
+  pal:{wall:'#ede6f7',trim:'#ddd2ee',floor:'#c8b09e',floorDark:'#b69e8c',rug:'#a9c4a0',accent:'#8f7ec2',sky:'#fbdcc3'}},
+ {icon:'🍳',name:'The Kitchen',line:'So clean you could cook a feast!',
+  floor:'tile',dots:false,splash:true,
+  win:{x:655,y:40,w:160,h:124,sun:true,short:true},
+  rug:null,
+  pet:{x:255,y:560},
+  wallDeco:[],
+  pieces:[{z:'fridge',n:7,x:30},{z:'cupboard',n:6,x:260},{d:'stove',x:470,w:150,h:190},
+          {z:'sink',n:4,x:650},{z:'trash',n:3,x:850}],
+  pal:{wall:'#eaf3ea',trim:'#d8e7d8',floor:'#f0eadb',floorDark:'#cfd9cf',rug:'#9fc0d8',accent:'#5fa873',sky:'#cdeef4'}},
+ {icon:'🛁',name:'The Bathroom',line:'Squeaky clean — rubber ducky approves!',
+  floor:'tile',dots:false,splash:true,
+  win:{x:655,y:36,w:140,h:112,sun:true,short:true},
+  rug:{x:150,y:556,w:200,h:64},
+  pet:{x:905,y:582},
+  wallDeco:[{svg:'shower',x:62,y:158,w:90,h:110},{svg:'mirror',x:495,y:108,w:80,h:95}],
+  pieces:[{z:'tub',n:4,x:30},{d:'toilet',x:308,w:110,h:140},{z:'vanity',n:6,x:455},
+          {z:'laundry',n:6,x:662},{z:'trash',n:4,x:838}],
+  pal:{wall:'#e6f2f5',trim:'#d4e6eb',floor:'#eef4f5',floorDark:'#cfdfe5',rug:'#a9cfd8',accent:'#6aa9c9',sky:'#cdeef4',
+       splashA:'#dceef3',splashB:'#cde2ea'}},
+];
+const CONF_COLORS=['#ff8a5c','#ffd36e','#7ec4a3','#8f7ec2','#6db3e8','#f291a4'];
+const FLOOR_TOP=488;
+
+/* =================== state =================== */
+const state={mode:'title',li:0,zones:[],items:[],stored:0,total:0,wrongs:0,drag:null,level:null};
+
+/* =================== build a room =================== */
+function setPalette(pal){for(const k in pal)stage.style.setProperty('--'+k,pal[k])}
+
+function buildLevel(level){
+  state.level=level;state.zones=[];state.items=[];state.stored=0;state.total=0;state.wrongs=0;state.drag=null;
+  setPalette(level.pal);
+  // --- dress the room so each one feels like its own place ---
+  $('#floor').className=level.floor||'wood';
+  $('#wall').className=level.dots?'dots':'';
+  $('#splash').style.display=level.splash?'block':'none';
+  const win=level.win||{x:412,y:36,w:176,h:150,sun:true};
+  const wEl=$('#window');
+  wEl.style.left=win.x+'px';wEl.style.top=win.y+'px';
+  wEl.style.width=win.w+'px';wEl.style.height=win.h+'px';
+  wEl.classList.toggle('short',!!win.short);
+  wEl.classList.toggle('nosun',!win.sun);
+  const rug=$('#rug');
+  if(level.rug){rug.style.display='block';
+    rug.style.left=level.rug.x+'px';rug.style.top=level.rug.y+'px';
+    rug.style.width=level.rug.w+'px';rug.style.height=level.rug.h+'px';
+  }else rug.style.display='none';
+  zonesEl.innerHTML='';itemsEl.innerHTML='';fxEl.innerHTML='';
+  // --- wall art ---
+  for(const d of(level.wallDeco||[])){
+    const el=document.createElement('div');el.className='zone deco';
+    el.style.cssText=`left:${d.x}px;top:${d.y}px;width:${d.w}px;height:${d.h}px`;
+    el.innerHTML=DECOS[d.svg]();zonesEl.appendChild(el);
+  }
+  // --- furniture along the wall: drop zones + decor pieces ---
+  for(const p of level.pieces){
+    if(p.d){
+      const el=document.createElement('div');el.className='zone deco';
+      el.style.cssText=`left:${p.x}px;top:${458-p.h}px;width:${p.w}px;height:${p.h}px`;
+      el.innerHTML=DECOS[p.d]();zonesEl.appendChild(el);
+      continue;
+    }
+    const t=ZTYPES[p.z];
+    const z={t,accepts:t.cat,x:p.x,y:458-t.h,w:t.w,h:t.h,stored:0};
+    const el=document.createElement('div');el.className='zone';
+    el.style.cssText=`left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px`;
+    el.innerHTML='<div class="glow"></div>'+t.svg()+`<span class="zlabel">${t.label}</span>`;
+    zonesEl.appendChild(el);z.el=el;state.zones.push(z);
+  }
+  // --- scatter the clutter ---
+  const petPos=level.pet||{x:922,y:552};
+  let spots=[];
+  for(const y of[500,552,604])for(let c=0;c<12;c++){
+    const sx=62+c*(876/11);
+    if(petPos.y>470&&Math.hypot(sx-petPos.x,y-petPos.y)<90)continue;
+    spots.push({x:sx,y});
+  }
+  spots=shuffle(spots);
+  let itemDefs=[];
+  for(const p of level.pieces){
+    if(!p.z)continue;
+    const cat=ZTYPES[p.z].cat;
+    for(const e of pickN(CATS[cat],p.n))itemDefs.push({emoji:e,cat});
+  }
+  itemDefs=shuffle(itemDefs);
+  state.total=itemDefs.length;
+  itemDefs.forEach((def,i)=>{
+    const s=spots[i%spots.length];
+    makeItem(def.emoji,def.cat,s.x+rnd(-16,16),s.y+rnd(-8,8));
+  });
+  // --- the family dog ---
+  const pet=document.createElement('div');pet.id='pet';pet.innerHTML=svgDog();
+  pet.style.left=petPos.x+'px';pet.style.top=petPos.y+'px';pet.style.zIndex=petPos.y|0;
+  pet.addEventListener('pointerdown',e=>{e.stopPropagation();S.woof();
+    pet.classList.remove('happy');void pet.offsetWidth;pet.classList.add('happy');
+    floatText(petPos.x,petPos.y-42,'❤️','praise');});
+  itemsEl.appendChild(pet);
+  updateHUD();
+  toast(`${level.icon} ${level.name}`);
+}
+
+function makeItem(emoji,cat,x,y){
+  const el=document.createElement('div');el.className='item';
+  el.innerHTML=`<i>${emoji}</i>`;
+  el.style.setProperty('--r',rnd(-15,15).toFixed(1)+'deg');
+  const rec={el,cat,emoji,x,y,homeX:x,homeY:y,wrongs:0,done:false};
+  place(rec,x,y);
+  el.addEventListener('pointerdown',e=>onDown(e,rec));
+  el.addEventListener('pointermove',e=>onMove(e,rec));
+  el.addEventListener('pointerup',e=>onUp(e,rec));
+  el.addEventListener('pointercancel',e=>onCancel(e,rec));
+  itemsEl.appendChild(el);
+  state.items.push(rec);
+  return rec;
+}
+function place(rec,x,y){rec.x=x;rec.y=y;rec.el.style.left=x+'px';rec.el.style.top=y+'px';
+  if(!rec.el.classList.contains('drag'))rec.el.style.zIndex=y|0}
+
+/* =================== drag & drop =================== */
+function onDown(e,rec){
+  if(state.mode!=='play'||state.drag||rec.done)return;
+  e.preventDefault();
+  try{rec.el.setPointerCapture(e.pointerId)}catch(err){}
+  const p=pt(e);
+  state.drag={rec,id:e.pointerId,dx:p.x-rec.x,dy:p.y-rec.y,hover:null};
+  rec.el.classList.remove('returning','falling','flying');
+  rec.el.classList.add('drag');
+  for(const z of state.zones){
+    z.el.classList.add('dz-active');
+    if(rec.wrongs>=2&&z.accepts===rec.cat)z.el.classList.add('dz-hint');
+  }
+  S.pickup();
+}
+function zoneAt(x,y){
+  for(const z of state.zones){
+    const pad=z.w<140?24:16;
+    if(x>z.x-pad&&x<z.x+z.w+pad&&y>z.y-pad&&y<z.y+z.h+pad)return z;
+  }
+  return null;
+}
+function onMove(e,rec){
+  const d=state.drag;
+  if(!d||d.rec!==rec||e.pointerId!==d.id)return;
+  e.preventDefault();
+  const p=pt(e);
+  place(rec,p.x-d.dx,p.y-d.dy);
+  const z=zoneAt(rec.x,rec.y);
+  if(z!==d.hover){
+    if(d.hover)d.hover.el.classList.remove('dz-hover');
+    d.hover=z;
+    if(z)z.el.classList.add('dz-hover');
+  }
+}
+function clearDrag(rec){
+  rec.el.classList.remove('drag');
+  for(const z of state.zones)z.el.classList.remove('dz-active','dz-hover','dz-hint');
+  state.drag=null;
+}
+function onUp(e,rec){
+  const d=state.drag;
+  if(!d||d.rec!==rec||e.pointerId!==d.id)return;
+  e.preventDefault();
+  const z=zoneAt(rec.x,rec.y);
+  clearDrag(rec);
+  if(z){
+    if(z.accepts===rec.cat)storeItem(rec,z);
+    else reject(rec,z);
+  }else settle(rec);
+}
+function onCancel(e,rec){
+  const d=state.drag;
+  if(!d||d.rec!==rec)return;
+  clearDrag(rec);
+  settle(rec);
+}
+
+function settle(rec){
+  let x=Math.max(38,Math.min(962,rec.x)),y=rec.y;
+  if(y<FLOOR_TOP){               // dropped in mid-air → tumbles to the floor
+    y=rnd(FLOOR_TOP+8,596);
+    rec.el.classList.add('falling');
+    requestAnimationFrame(()=>{place(rec,x,y)});
+    setTimeout(()=>{rec.el.classList.remove('falling');S.thud()},560);
+  }else{
+    y=Math.min(606,y);
+    if(x!==rec.x||y!==rec.y){
+      rec.el.classList.add('returning');
+      requestAnimationFrame(()=>place(rec,x,y));
+      setTimeout(()=>rec.el.classList.remove('returning'),560);
+    }else place(rec,x,y);
+  }
+  rec.homeX=x;rec.homeY=y;
+}
+
+function reject(rec,z){
+  rec.wrongs++;state.wrongs++;
+  S.wrong();
+  z.el.classList.remove('shake');void z.el.offsetWidth;z.el.classList.add('shake');
+  floatText(z.x+z.w/2,z.y-14,pick(NOPE),'praise bad');
+  rec.el.classList.add('returning');
+  requestAnimationFrame(()=>place(rec,rec.homeX,rec.homeY));
+  setTimeout(()=>rec.el.classList.remove('returning'),580);
+}
+
+function storeItem(rec,z){
+  rec.done=true;
+  const toTrash=z.t.xs.length===0;
+  const slot=z.stored;z.stored++;        // reserve the slot now — drops can overlap in time
+  let tx,ty;
+  if(toTrash){tx=z.x+z.w/2;ty=z.y+40}
+  else{
+    const cols=z.t.xs.length;
+    const col=slot%cols,row=Math.min(Math.floor(slot/cols),z.t.ys.length-1);
+    tx=z.x+z.t.xs[col];ty=z.y+z.t.ys[row];
+  }
+  rec.el.classList.add('flying');
+  if(toTrash)rec.el.classList.add('toTrash');
+  rec.el.style.zIndex=9999;
+  requestAnimationFrame(()=>place(rec,tx,ty));
+  setTimeout(()=>{
+    rec.el.remove();
+    if(!toTrash){
+      const sp=document.createElement('span');sp.className='stored';
+      sp.textContent=rec.emoji;
+      sp.style.cssText=`left:${tx-z.x}px;top:${ty-z.y}px;font-size:${z.t.size}px`;
+      z.el.appendChild(sp);
+    }else{
+      z.el.classList.remove('lidpop');void z.el.offsetWidth;z.el.classList.add('lidpop');
+      setTimeout(()=>z.el.classList.remove('lidpop'),420);
+    }
+    z.el.classList.remove('boop');void z.el.offsetWidth;z.el.classList.add('boop');
+    sparkle(tx,ty);
+    floatText(tx,ty-34,pick(PRAISE),'praise');
+    S.correct();
+    state.stored++;
+    updateHUD();
+    if(state.stored>=state.total)setTimeout(levelComplete,700);
+  },390);
+}
+
+/* =================== fx =================== */
+function floatText(x,y,txt,cls){
+  const el=document.createElement('div');el.className=cls;el.textContent=txt;
+  el.style.left=x+'px';el.style.top=y+'px';
+  fxEl.appendChild(el);setTimeout(()=>el.remove(),1300);
+}
+function sparkle(x,y){
+  for(let i=0;i<7;i++){
+    const el=document.createElement('span');el.className='spark';
+    el.textContent=pick(['✦','✧','⭐','✨']);
+    const a=rnd(0,Math.PI*2),r=rnd(26,60);
+    el.style.cssText=`left:${x}px;top:${y}px;--dx:${Math.cos(a)*r}px;--dy:${Math.sin(a)*r-22}px;color:${pick(CONF_COLORS)}`;
+    fxEl.appendChild(el);setTimeout(()=>el.remove(),800);
+  }
+}
+function confetti(){
+  for(let i=0;i<90;i++){
+    const el=document.createElement('div');el.className='conf';
+    el.style.cssText=`--x:${rnd(0,1000)}px;--dx:${rnd(-160,160)}px;--rot:${rnd(380,1100)}deg;`+
+      `--c:${pick(CONF_COLORS)};--d:${rnd(2.1,3.4)}s;animation-delay:${rnd(0,.5)}s`;
+    fxEl.appendChild(el);
+  }
+  setTimeout(()=>document.querySelectorAll('.conf').forEach(e=>e.remove()),4200);
+}
+function toast(txt){
+  const el=document.createElement('div');el.className='toast';el.textContent=txt;
+  fxEl.appendChild(el);setTimeout(()=>el.remove(),1800);
+}
+
+/* =================== hud / progress =================== */
+function updateHUD(){
+  const p=state.total?state.stored/state.total:0;
+  $('#pfill').style.width=(p*100).toFixed(1)+'%';
+  $('#pcount').textContent=`${state.stored}/${state.total}`;
+  $('#lvlname').textContent=`${state.level?state.level.icon+' '+state.level.name:'✨'}`;
+  grime.style.opacity=(.13*(1-p)).toFixed(3);
+}
+
+/* =================== flow =================== */
+function startLevel(i){
+  state.mode='play';state.li=i;
+  buildLevel(LEVELS[i]);
+  overlay.classList.add('hidden');
+  S.click();
+}
+function starsEarned(){return state.wrongs<=2?3:state.wrongs<=6?2:1}
+
+function levelComplete(){
+  if(state.mode!=='play')return;
+  state.mode='done';
+  S.complete();
+  grime.style.opacity=0;
+  const fl=$('#flash');fl.style.transition='opacity .15s';fl.style.opacity=.5;
+  setTimeout(()=>{fl.style.transition='opacity .9s';fl.style.opacity=0},180);
+  state.zones.forEach((z,i)=>setTimeout(()=>{
+    z.el.classList.remove('boop');void z.el.offsetWidth;z.el.classList.add('boop')},i*130));
+  confetti();
+  const st=starsEarned();
+  save.stars[state.li]=Math.max(save.stars[state.li]||0,st);
+  persist();
+  setTimeout(()=>showComplete(st),1250);
+}
+
+function showComplete(st){
+  const L=state.level;
+  const starsHtml=[1,2,3].map(i=>`<span class="${i<=st?'':'dim'}">⭐</span>`).join('');
+  overlay.innerHTML=`<div class="card">
+    <h2>✨ Spotless! ✨</h2>
+    <div class="stars">${starsHtml}</div>
+    <div class="line">${L.line}</div>
+    <button class="bigbtn" id="bMenu">Pick another room 🏠</button>
+    <button class="bigbtn alt" id="bAgain">Replay ↺</button></div>`;
+  overlay.classList.remove('hidden');
+  overlay.querySelectorAll('.stars span:not(.dim)').forEach((s,i)=>{
+    setTimeout(()=>{s.classList.add('on');S.star(i)},250+i*330);
+  });
+  overlay.querySelector('#bAgain').onclick=()=>startLevel(state.li);
+  overlay.querySelector('#bMenu').onclick=showTitle;
+}
+
+function showTitle(){
+  state.mode='title';
+  setPalette(LEVELS[0].pal);
+  const rooms=LEVELS.map((L,i)=>{
+    const s=save.stars[i];
+    const st=s?'★'.repeat(s)+'☆'.repeat(3-s):'☆☆☆';
+    return `<button class="roombtn" data-i="${i}"><span class="ric">${L.icon}</span>${L.name}
+      <span class="st">${st}</span></button>`;
+  }).join('');
+  overlay.innerHTML=`
+    <span class="floaty" style="left:8%;top:14%">🧺</span>
+    <span class="floaty" style="left:86%;top:18%;animation-delay:-1.6s">🧸</span>
+    <span class="floaty" style="left:12%;top:74%;animation-delay:-2.8s">📚</span>
+    <span class="floaty" style="left:84%;top:70%;animation-delay:-4s">✨</span>
+    <div class="card">
+      <h1>✨ Efrat's Tidy Home ✨</h1>
+      <div class="sub">a cozy little decluttering game</div>
+      <div class="dedic">made with ❤️ for Efrat</div>
+      <div class="howto">🖐 Pick any room, drag each thing to where it belongs — and feel the calm.</div>
+      <div class="rooms">${rooms}</div>
+    </div>`;
+  overlay.classList.remove('hidden');
+  overlay.querySelectorAll('.roombtn[data-i]').forEach(b=>b.onclick=()=>startLevel(+b.dataset.i));
+}
+
+/* =================== buttons =================== */
+$('#bMute').onclick=()=>{save.muted=!save.muted;persist();
+  $('#bMute').textContent=save.muted?'🔇':'🔊';S.click()};
+$('#bMute').textContent=save.muted?'🔇':'🔊';
+$('#bRestart').onclick=()=>{S.click();
+  if(state.mode==='play'||state.mode==='done'){
+    overlay.classList.add('hidden');
+    startLevel(state.li);
+  }};
+$('#bHome').onclick=()=>{S.click();showTitle()};
+
+/* =================== debug hook (used for testing) =================== */
+window.__tidy={state,save,startLevel,
+  place(n){let c=0;
+    for(const rec of state.items){
+      if(rec.done)continue;
+      const z=state.zones.find(z=>z.accepts===rec.cat);
+      if(z){storeItem(rec,z);c++;if(c>=n)break}
+    }return c}
+};
+
+/* =================== go =================== */
+showTitle();
+</script>
+</body>
+</html>
